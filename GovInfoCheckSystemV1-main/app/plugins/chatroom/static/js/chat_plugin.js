@@ -111,6 +111,82 @@ class ChatClient {
                     </div>
                 </div>
             `;
+        } else if (data.type === 'chart_card') {
+            const cardId = `chart-${Date.now()}`;
+            div.className = 'flex items-end space-x-3';
+            div.id = `msg-${cardId}`;
+            div.innerHTML = `
+                <img src="https://ui-avatars.com/api/?name=Data&background=00C48C&color=fff" class="w-8 h-8 rounded-full">
+                <div class="max-w-[90%] w-[500px]">
+                    <div class="flex items-center mb-1">
+                        <span class="text-xs text-white mr-2">数据助手</span>
+                        <span class="text-xs text-muted">${data.time}</span>
+                    </div>
+                    <div class="bg-card-hover rounded-t-lg rounded-br-lg p-4 border border-success/30 relative group">
+                        <button onclick="document.getElementById('msg-${cardId}').remove()" class="absolute top-2 right-2 text-gray-400 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity z-10">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                        <h4 class="text-sm font-bold text-white mb-3">${data.content.title}</h4>
+                        <div id="chart-${cardId}" class="w-full h-64"></div>
+                    </div>
+                </div>
+            `;
+            // Render chart after insertion
+            setTimeout(() => {
+                const chartDom = document.getElementById(`chart-${cardId}`);
+                if (chartDom) {
+                    const myChart = echarts.init(chartDom);
+                    const chartData = data.content.data;
+                    let option = {};
+                    
+                    if (data.content.type === 'pie') {
+                        option = {
+                            tooltip: { trigger: 'item' },
+                            legend: { top: '5%', left: 'center', textStyle: { color: '#ccc' } },
+                            series: [{
+                                name: '数据统计',
+                                type: 'pie',
+                                radius: ['40%', '70%'],
+                                avoidLabelOverlap: false,
+                                itemStyle: { borderRadius: 10, borderColor: '#2A2A40', borderWidth: 2 },
+                                label: { show: false, position: 'center' },
+                                emphasis: { label: { show: true, fontSize: 20, fontWeight: 'bold', color: '#fff' } },
+                                labelLine: { show: false },
+                                data: chartData
+                            }]
+                        };
+                    } else {
+                        option = {
+                            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                            xAxis: { 
+                                type: 'category', 
+                                data: chartData.categories, 
+                                axisTick: { alignWithLabel: true },
+                                axisLabel: { color: '#ccc' }
+                            },
+                            yAxis: { 
+                                type: 'value',
+                                axisLabel: { color: '#ccc' },
+                                splitLine: { lineStyle: { color: '#333' } }
+                            },
+                            series: [{
+                                name: '数量',
+                                type: 'bar',
+                                barWidth: '60%',
+                                data: chartData.values,
+                                itemStyle: { color: '#00A3FF' }
+                            }]
+                        };
+                    }
+                    myChart.setOption(option);
+                    
+                    // Resize observer
+                    new ResizeObserver(() => myChart.resize()).observe(chartDom);
+                }
+            }, 100);
         } else if (data.type === 'video_card') {
             const cardId = `video-${Date.now()}`;
             div.className = 'flex items-end space-x-3';

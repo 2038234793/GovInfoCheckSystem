@@ -108,6 +108,10 @@ def handle_message(data):
                         'content': '请提供视频链接，例如：@AI 电影 https://example.com/video',
                         'time': datetime.now().strftime('%H:%M')
                     }, room=room, namespace='/chat')
+            # Check if user is asking for charts (e.g., @AI 报表)
+            elif '报表' in clean_msg or '统计' in clean_msg or '数据' in clean_msg:
+                app_obj = current_app._get_current_object()
+                threading.Thread(target=process_chart_request, args=(clean_msg, room, app_obj)).start()
             else:
                 threading.Thread(target=process_ai_response, args=(clean_msg, room)).start()
     
@@ -140,6 +144,65 @@ def handle_message(data):
                 'time': datetime.now().strftime('%H:%M')
             }, room=room)
             return
+
+def process_chart_request(prompt, room, app):
+    """Process request for data charts"""
+    from app.models import CrawlItem, ArticleDetail
+    from app import db
+    from sqlalchemy import func
+    
+    # We need app context since we are in a thread
+    with app.app_context():
+        try:
+            # 1. Analyze intent (Simple keyword matching for now, can be AI driven)
+            chart_type = 'bar'
+            if '饼' in prompt: chart_type = 'pie'
+            elif '线' in prompt: chart_type = 'line'
+            
+            title = "数据统计报表"
+            data = {}
+            
+            # 2. Aggregate Data
+            # Example: Count items by source
+            if '来源' in prompt or '网站' in prompt or True: # Default to source stats
+                results = db.session.query(CrawlItem.source, func.count(CrawlItem.id))\
+                    .group_by(CrawlItem.source).limit(10).all()
+                
+                title = "各来源数据采集量统计"
+                labels = [r[0] or '未知' for r in results]
+                values = [r[1] for r in results]
+                
+                if chart_type == 'pie':
+                    data = [{"name": l, "value": v} for l, v in zip(labels, values)]
+                else:
+                    data = {"categories": labels, "values": values}
+            
+            # 3. Construct Message
+            msg = {
+                'type': 'chart_card',
+                'nickname': '数据助手',
+                'content': {
+                    'type': chart_type,
+                    'title': title,
+                    'data': data
+                },
+                'time': datetime.now().strftime('%H:%M')
+            }
+            
+            socketio.emit('message', msg, room=room, namespace='/chat')
+            
+            # Save to history
+            chat_history.append(msg)
+            if len(chat_history) > MAX_HISTORY:
+                chat_history.pop(0)
+                
+        except Exception as e:
+            print(f"Chart Error: {e}")
+            socketio.emit('message', {
+                'type': 'system',
+                'content': f'生成报表失败: {str(e)}',
+                'time': datetime.now().strftime('%H:%M')
+            }, room=room, namespace='/chat')
 
 def process_movie_request(video_url, room):
     resolution_server = "https://jx.m3u8.tv/jiexi/?url="
