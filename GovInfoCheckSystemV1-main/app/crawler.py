@@ -24,6 +24,11 @@ class BaiduCrawler:
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/118.0.0.0 Safari/537.36"
         }
 
+    def _is_dirty(self, item):
+        if not item.get('title') or not item.get('url'):
+            return True
+        return False
+
     def _parse(self, soup):
         results = []
         # 1. 优先解析标准新闻结果容器

@@ -23,7 +23,6 @@ def admin_required(f):
 
 @bp.route('/')
 @login_required
-@admin_required
 def index():
     return render_template('collect/index.html')
 
@@ -141,7 +140,6 @@ def _run_job(job_id, keyword, limit, max_pages, src, app):
 
 @bp.route('/api/start', methods=['POST'])
 @login_required
-@admin_required
 def api_start():
     data = request.get_json(force=True) or {}
     keyword = str(data.get('q', '')).strip()
@@ -159,7 +157,6 @@ def api_start():
 
 @bp.route('/api/status')
 @login_required
-@admin_required
 def api_status():
     job_id = request.args.get('job_id', '')
     job = job_store.get(job_id)
@@ -169,13 +166,11 @@ def api_status():
 
 @bp.route('/api/deep', methods=['POST'])
 @login_required
-@admin_required
 def api_deep():
     return jsonify({"error": "deep_disabled"}), 403
 
 @bp.route('/api/store', methods=['POST'])
 @login_required
-@admin_required
 def api_store():
     data = request.get_json(force=True) or {}
     items = data.get('items') or []

@@ -51,14 +51,12 @@ def parse_headers(headers_raw):
 
 @bp.route('/')
 @login_required
-@admin_required
 def index():
     return render_template('rules/index.html')
 
 
 @bp.route('/api/list')
 @login_required
-@admin_required
 def api_list():
     page = request.args.get('page', 1, type=int)
     limit = request.args.get('limit', 10, type=int)
@@ -76,7 +74,6 @@ def api_list():
 
 @bp.route('/api/add', methods=['POST'])
 @login_required
-@admin_required
 def api_add():
     data = request.get_json(force=True) or {}
     site_name = data.get('site_name')
@@ -96,7 +93,6 @@ def api_add():
 
 @bp.route('/api/update', methods=['POST'])
 @login_required
-@admin_required
 def api_update():
     data = request.get_json(force=True) or {}
     id = data.get('id')
@@ -119,7 +115,6 @@ def api_update():
 
 @bp.route('/api/delete', methods=['POST'])
 @login_required
-@admin_required
 def api_delete():
     data = request.get_json(force=True) or {}
     ids = data.get('ids', [])
@@ -132,7 +127,6 @@ def api_delete():
 
 @bp.route('/api/copy', methods=['POST'])
 @login_required
-@admin_required
 def api_copy():
     data = request.get_json(force=True) or {}
     id = data.get('id')
