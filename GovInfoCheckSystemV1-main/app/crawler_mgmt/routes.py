@@ -39,11 +39,13 @@ def parse_headers(headers_raw):
 
 @bp.route('/')
 @login_required
+@admin_required
 def index():
     return render_template('crawlers/index.html')
 
 @bp.route('/api/list')
 @login_required
+@admin_required
 def api_list():
     page = request.args.get('page', 1, type=int)
     limit = request.args.get('limit', 10, type=int)
@@ -59,6 +61,7 @@ def api_list():
 
 @bp.route('/api/add', methods=['POST'])
 @login_required
+@admin_required
 def api_add():
     data = request.get_json(force=True) or {}
     name = data.get('name')
@@ -80,6 +83,7 @@ def api_add():
 
 @bp.route('/api/update', methods=['POST'])
 @login_required
+@admin_required
 def api_update():
     data = request.get_json(force=True) or {}
     id = data.get('id')
@@ -105,6 +109,7 @@ def api_update():
 
 @bp.route('/api/delete', methods=['POST'])
 @login_required
+@admin_required
 def api_delete():
     data = request.get_json(force=True) or {}
     ids = data.get('ids', [])
@@ -116,6 +121,7 @@ def api_delete():
 
 @bp.route('/api/analyze', methods=['POST'])
 @login_required
+@admin_required
 def api_analyze():
     data = request.get_json(force=True) or {}
     url = data.get('url')
@@ -155,6 +161,7 @@ def api_analyze():
 
 @bp.route('/api/test', methods=['POST'])
 @login_required
+@admin_required
 def api_test():
     from app.crawler import DynamicCrawler
     data = request.get_json(force=True) or {}

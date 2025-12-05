@@ -16,11 +16,13 @@ def admin_required(f):
 
 @bp.route('/')
 @login_required
+@admin_required
 def index():
     return render_template('ai_analysis/index.html')
 
 @bp.route('/api/engines')
 @login_required
+@admin_required
 def api_engines():
     engines = AIEngine.query.filter_by(is_active=True).all()
     return jsonify({
@@ -30,6 +32,7 @@ def api_engines():
 
 @bp.route('/api/analyze', methods=['POST'])
 @login_required
+@admin_required
 def api_analyze():
     data = request.get_json(force=True) or {}
     engine_id = data.get('engine_id')

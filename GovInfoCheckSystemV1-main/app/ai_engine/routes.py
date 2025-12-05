@@ -15,11 +15,13 @@ def admin_required(f):
 
 @bp.route('/')
 @login_required
+@admin_required
 def index():
     return render_template('ai_engine/index.html')
 
 @bp.route('/api/list')
 @login_required
+@admin_required
 def api_list():
     engines = AIEngine.query.order_by(AIEngine.created_at.desc()).all()
     return jsonify({
@@ -29,6 +31,7 @@ def api_list():
 
 @bp.route('/api/add', methods=['POST'])
 @login_required
+@admin_required
 def api_add():
     data = request.get_json(force=True) or {}
     provider_name = data.get('provider_name')
@@ -56,6 +59,7 @@ def api_add():
 
 @bp.route('/api/update', methods=['POST'])
 @login_required
+@admin_required
 def api_update():
     data = request.get_json(force=True) or {}
     id = data.get('id')
@@ -81,6 +85,7 @@ def api_update():
 
 @bp.route('/api/delete', methods=['POST'])
 @login_required
+@admin_required
 def api_delete():
     data = request.get_json(force=True) or {}
     id = data.get('id')
@@ -97,6 +102,7 @@ def api_delete():
 
 @bp.route('/api/chat_test', methods=['POST'])
 @login_required
+@admin_required
 def api_chat_test():
     import requests
     data = request.get_json(force=True) or {}
