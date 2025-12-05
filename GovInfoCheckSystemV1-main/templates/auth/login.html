@@ -29,6 +29,15 @@
             {% endwith %}
             <div class="layui-form-item">
                 <div class="layui-input-wrap">
+                    <div class="layui-input-prefix"><i class="layui-icon layui-icon-website"></i></div>
+                    <select name="server_select" lay-filter="serverSelect">
+                        <option value="local" selected>本地服务器</option>
+                        <option value="public">公网服务器</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-form-item">
+                <div class="layui-input-wrap">
                     <div class="layui-input-prefix"><i class="layui-icon layui-icon-username"></i></div>
                     <input type="text" name="username" lay-verify="required" placeholder="用户名/工号" autocomplete="off" class="layui-input">
                 </div>
@@ -56,5 +65,30 @@
         </form>
     </div>
     <script src="{{ url_for('static', filename='layui/layui.js') }}"></script>
+    <script>
+        layui.use(['form'], function(){
+            var form = layui.form;
+            var $ = layui.$;
+            
+            // Check if we are already on the public server
+            var currentHost = window.location.hostname;
+            if (currentHost.includes('xiaomiqiu123.top')) {
+                 $('select[name="server_select"]').val('public');
+                 form.render('select');
+            }
+
+            form.on('select(serverSelect)', function(data){
+                if(data.value === 'public'){
+                    window.location.href = 'http://wo91dqwaqh37.ngrok.xiaomiqiu123.top';
+                } else if (data.value === 'local') {
+                    // Assuming local is localhost:5000 or similar, but better to let user know or stay put if already local
+                    // If currently on public, redirect back to local (hardcoded or just stay if logic is complex)
+                    if (window.location.hostname.includes('xiaomiqiu123.top')) {
+                        alert('请手动输入本地服务器地址返回');
+                    }
+                }
+            });
+        });
+    </script>
 </body>
 </html>
