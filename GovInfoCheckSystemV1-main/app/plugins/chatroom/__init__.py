@@ -54,6 +54,42 @@ def handle_join(data):
     # Send history
     emit('history', {'messages': chat_history})
 
+@socketio.on('send_private_message', namespace='/chat')
+def handle_private_message(data):
+    recipient_nickname = data.get('recipient')
+    message = data.get('message')
+    sender_nickname = data.get('nickname')
+    
+    if not recipient_nickname or not message:
+        return
+
+    # Find recipient SID
+    recipient_sid = None
+    for sid, user in online_users.items():
+        if user['nickname'] == recipient_nickname:
+            recipient_sid = sid
+            break
+            
+    if recipient_sid:
+        msg = {
+            'type': 'private',
+            'sender': sender_nickname,
+            'recipient': recipient_nickname,
+            'content': message,
+            'time': datetime.now().strftime('%H:%M')
+        }
+        # Send to recipient
+        emit('private_message', msg, room=recipient_sid)
+        # Send back to sender (so they see it in their UI)
+        emit('private_message', msg, room=request.sid)
+    else:
+        # Notify sender that user is offline
+        emit('message', {
+            'type': 'system',
+            'content': f'用户 {recipient_nickname} 不在线',
+            'time': datetime.now().strftime('%H:%M')
+        }, room=request.sid)
+
 @socketio.on('send_message', namespace='/chat')
 def handle_message(data):
     nickname = data.get('nickname')

@@ -16,13 +16,11 @@ def admin_required(f):
 
 @bp.route('/')
 @login_required
-@admin_required
 def index():
     return render_template('warehouse/index.html')
 
 @bp.route('/api/list')
 @login_required
-@admin_required
 def api_list():
     page = request.args.get('page', 1, type=int)
     limit = request.args.get('limit', 10, type=int)
@@ -91,7 +89,6 @@ def api_list():
 
 @bp.route('/api/sources')
 @login_required
-@admin_required
 def api_sources():
     keyword = request.args.get('keyword', '').strip()
     
@@ -146,7 +143,6 @@ def api_sources():
 
 @bp.route('/api/source_rules', methods=['POST'])
 @login_required
-@admin_required
 def api_source_rules():
     data = request.get_json(force=True) or {}
     source = data.get('source')
@@ -165,7 +161,6 @@ def api_source_rules():
 
 @bp.route('/api/bind_source', methods=['POST'])
 @login_required
-@admin_required
 def api_bind_source():
     data = request.get_json(force=True) or {}
     

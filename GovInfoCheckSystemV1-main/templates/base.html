@@ -18,8 +18,8 @@
             {{ current_user.username }}
           </a>
           <dl class="layui-nav-child">
-            <dd><a href="">基本资料</a></dd>
-            <dd><a href="">安全设置</a></dd>
+            <dd><a href="javascript:;">基本资料</a></dd>
+            <dd><a href="{{ url_for('auth.change_password') }}">修改密码</a></dd>
           </dl>
         </li>
         <li class="layui-nav-item"><a href="{{ url_for('auth.logout') }}">退出</a></li>
@@ -33,10 +33,6 @@
             <a href="javascript:;">系统菜单</a>
             <dl class="layui-nav-child">
               <dd><a href="{{ url_for('main.index') }}">首页</a></dd>
-              {% if current_user.is_admin() %}
-              <dd><a href="{{ url_for('admin.index') }}">后台管理</a></dd>
-              <dd><a href="{{ url_for('admin.users') }}">用户管理</a></dd>
-              <dd><a href="{{ url_for('admin.settings') }}">系统设置</a></dd>
               <dd><a href="{{ url_for('collect.index') }}">数据采集管理</a></dd>
               <dd><a href="{{ url_for('warehouse.index') }}">数据仓库管理</a></dd>
               <dd><a href="{{ url_for('rules.index') }}">采集规则库</a></dd>
@@ -45,6 +41,10 @@
               <dd><a href="{{ url_for('crawler_mgmt.index') }}">爬虫管理</a></dd>
               <dd><a href="{{ url_for('dashboard.index') }}">数据大屏</a></dd>
               <dd><a href="{{ url_for('chatroom.index') }}">在线聊天室</a></dd>
+              {% if current_user.is_admin() %}
+              <dd><a href="{{ url_for('admin.index') }}">后台管理</a></dd>
+              <dd><a href="{{ url_for('admin.users') }}">用户管理</a></dd>
+              <dd><a href="{{ url_for('admin.settings') }}">系统设置</a></dd>
               {% endif %}
             </dl>
           </li>

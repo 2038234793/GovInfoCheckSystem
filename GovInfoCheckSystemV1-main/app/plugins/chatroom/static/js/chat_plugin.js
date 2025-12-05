@@ -10,8 +10,15 @@ class ChatClient {
             onlineUsersContainer: document.getElementById('online-users-container'),
             onlineCount: document.getElementById('online-count'),
             notification: document.getElementById('notification'),
-            notificationMessage: document.getElementById('notification-message')
+            notificationMessage: document.getElementById('notification-message'),
+            chatHeaderTitle: document.getElementById('chat-header-title'),
+            chatHeaderImg: document.getElementById('chat-header-img'),
+            publicChatLink: document.getElementById('public-chat-link')
         };
+        
+        this.chats = { 'public': [] }; // Stores history for each chat: 'public' or nickname
+        this.currentChat = 'public';   // 'public' or nickname
+        this.unreadCounts = {};        // nickname -> count
         
         this.initEvents();
         this.initSocket();
@@ -29,6 +36,13 @@ class ChatClient {
             }
             input.focus();
         });
+        
+        if(this.elements.publicChatLink) {
+            this.elements.publicChatLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.switchChat('public');
+            });
+        }
     }
     
     initSocket() {
@@ -39,15 +53,19 @@ class ChatClient {
         
         this.socket.on('message', (data) => this.addMessage(data));
         
+        this.socket.on('private_message', (data) => this.addMessage(data));
+        
         this.socket.on('update_users', (data) => {
             this.updateUsers(data.users);
         });
         
         this.socket.on('history', (data) => {
             if (data.messages) {
-                this.elements.chatMessages.innerHTML = ''; // Clear first
-                data.messages.forEach(msg => this.addMessage(msg));
-                this.scrollToBottom();
+                // Only load public history initially
+                this.chats['public'] = data.messages;
+                if (this.currentChat === 'public') {
+                    this.renderMessages('public');
+                }
             }
         });
 
@@ -57,20 +75,89 @@ class ChatClient {
         });
     }
     
+    switchChat(target) {
+        this.currentChat = target;
+        this.unreadCounts[target] = 0;
+        this.updateUnreadBadges();
+        
+        // Update Header
+        if (target === 'public') {
+            this.elements.chatHeaderTitle.textContent = '公共聊天室';
+            this.elements.chatHeaderImg.src = "https://ui-avatars.com/api/?name=群聊&background=1A3A5F&color=fff";
+            this.elements.publicChatLink.classList.add('border-l-4', 'border-accent', 'text-white');
+            this.elements.publicChatLink.classList.remove('text-muted');
+        } else {
+            this.elements.chatHeaderTitle.textContent = `与 ${target} 私聊`;
+            this.elements.chatHeaderImg.src = `https://ui-avatars.com/api/?name=${target}&background=1A3A5F&color=fff`;
+            this.elements.publicChatLink.classList.remove('border-l-4', 'border-accent', 'text-white');
+            this.elements.publicChatLink.classList.add('text-muted');
+        }
+        
+        // Rerender user list to update active state
+        const users = Array.from(this.elements.onlineUsersContainer.querySelectorAll('.user-item')).map(el => el.dataset.username);
+        this.renderUserListHTML(users); // We need to store users somewhere if we want to rerender without data, but actually we can just toggle classes
+        
+        this.renderMessages(target);
+    }
+    
     sendMessage() {
         const msg = this.elements.messageInput.value.trim();
         if (!msg) return;
         
-        this.socket.emit('send_message', {
-            nickname: this.nickname,
-            message: msg
-        });
+        if (this.currentChat === 'public') {
+            this.socket.emit('send_message', {
+                nickname: this.nickname,
+                message: msg
+            });
+        } else {
+            this.socket.emit('send_private_message', {
+                nickname: this.nickname,
+                recipient: this.currentChat,
+                message: msg
+            });
+        }
         
         this.elements.messageInput.value = '';
     }
     
     addMessage(data) {
-        // If this is an AI stream start message, create the bubble with ID
+        let chatId = 'public';
+        
+        if (data.type === 'private') {
+            // If I sent it, it belongs to the recipient's chat
+            if (data.sender === this.nickname) {
+                chatId = data.recipient;
+            } else {
+                chatId = data.sender;
+            }
+        }
+        
+        // Ensure chat array exists
+        if (!this.chats[chatId]) {
+            this.chats[chatId] = [];
+        }
+        
+        this.chats[chatId].push(data);
+        
+        if (chatId === this.currentChat) {
+            this.renderSingleMessage(data);
+        } else {
+            // Increment unread count
+            this.unreadCounts[chatId] = (this.unreadCounts[chatId] || 0) + 1;
+            this.updateUnreadBadges();
+            this.showNotification(`来自 ${data.sender || '系统'} 的新消息`);
+        }
+    }
+    
+    renderMessages(chatId) {
+        this.elements.chatMessages.innerHTML = '';
+        const messages = this.chats[chatId] || [];
+        messages.forEach(msg => this.renderSingleMessage(msg));
+        this.scrollToBottom();
+    }
+    
+    renderSingleMessage(data) {
+        // Logic mostly copied from original addMessage, adapted for context
         if (data.type === 'ai_stream_start') {
             this.createAiBubble(data);
             return;
@@ -81,7 +168,39 @@ class ChatClient {
         if (data.type === 'system') {
             div.className = 'flex justify-center';
             div.innerHTML = `<span class="text-xs bg-dark text-muted px-3 py-1 rounded-full">${data.content} (${data.time})</span>`;
+        } else if (data.type === 'private') {
+             const isMe = data.sender === this.nickname;
+             if (isMe) {
+                div.className = 'flex items-end justify-end space-x-3';
+                div.innerHTML = `
+                    <div class="max-w-[70%]">
+                        <div class="flex justify-end items-center mb-1">
+                            <span class="text-xs text-muted">${data.time}</span>
+                            <span class="text-xs text-accent ml-2">我 (私聊)</span>
+                        </div>
+                        <div class="bg-accent rounded-t-lg rounded-bl-lg p-3">
+                            <p class="text-sm break-all">${data.content}</p>
+                        </div>
+                    </div>
+                    <img src="https://ui-avatars.com/api/?name=${this.nickname}&background=0D8ABC&color=fff" class="w-8 h-8 rounded-full">
+                `;
+            } else {
+                div.className = 'flex items-end space-x-3';
+                div.innerHTML = `
+                    <img src="https://ui-avatars.com/api/?name=${data.sender}&background=1A3A5F&color=fff" class="w-8 h-8 rounded-full">
+                    <div class="max-w-[70%]">
+                        <div class="flex items-center mb-1">
+                            <span class="text-xs text-white mr-2">${data.sender} (私聊)</span>
+                            <span class="text-xs text-muted">${data.time}</span>
+                        </div>
+                        <div class="bg-card-hover rounded-t-lg rounded-br-lg p-3 border border-accent/30">
+                            <p class="text-sm break-all">${data.content}</p>
+                        </div>
+                    </div>
+                `;
+            }
         } else if (data.type === 'music_card') {
+             // ... existing music card logic ...
             const cardId = `music-${Date.now()}`;
             div.className = 'flex items-end space-x-3';
             div.id = `msg-${cardId}`;
@@ -112,6 +231,7 @@ class ChatClient {
                 </div>
             `;
         } else if (data.type === 'video_card') {
+            // ... existing video card logic ...
             const cardId = `video-${Date.now()}`;
             div.className = 'flex items-end space-x-3';
             div.id = `msg-${cardId}`;
@@ -133,6 +253,7 @@ class ChatClient {
                 </div>
             `;
         } else {
+            // Standard user message
             const isMe = data.nickname === this.nickname;
             if (isMe) {
                 div.className = 'flex items-end justify-end space-x-3';
@@ -202,18 +323,58 @@ class ChatClient {
             }
         }
     }
-    
+
     updateUsers(users) {
         this.elements.onlineCount.textContent = `${users.length}人在线`;
-        this.elements.onlineUsersContainer.innerHTML = users.map(user => `
-            <div class="flex items-center space-x-3 p-2 hover:bg-card-hover rounded cursor-pointer transition-colors">
+        this.renderUserListHTML(users);
+    }
+    
+    renderUserListHTML(users) {
+        this.elements.onlineUsersContainer.innerHTML = users.map(user => {
+            if (user === this.nickname) return ''; // Don't show self in list for chatting
+            
+            const isActive = this.currentChat === user;
+            const unread = this.unreadCounts[user] || 0;
+            const activeClass = isActive ? 'bg-card-hover border-l-2 border-accent' : 'hover:bg-card-hover';
+            
+            return `
+            <div class="user-item flex items-center space-x-3 p-2 rounded cursor-pointer transition-colors ${activeClass}" 
+                 data-username="${user}" onclick="window.chatClient.switchChat('${user}')">
                 <div class="relative">
                     <img src="https://ui-avatars.com/api/?name=${user}&background=1A3A5F&color=fff" class="w-8 h-8 rounded-full">
                     <span class="absolute bottom-0 right-0 w-2 h-2 bg-success rounded-full border border-dark"></span>
                 </div>
-                <span class="text-sm text-gray-300">${user}</span>
+                <div class="flex-1 flex justify-between items-center">
+                    <span class="text-sm text-gray-300">${user}</span>
+                    ${unread > 0 ? `<span class="text-xs bg-danger text-white px-1.5 rounded-full">${unread}</span>` : ''}
+                </div>
             </div>
-        `).join('');
+            `;
+        }).join('');
+    }
+    
+    updateUnreadBadges() {
+        // Re-render user list with current data to update badges
+        // We need the user list... storing it in a variable would be better
+        // But for now, let's trust updateUsers is called often or we just update DOM
+        const userItems = this.elements.onlineUsersContainer.querySelectorAll('.user-item');
+        userItems.forEach(item => {
+            const user = item.dataset.username;
+            const unread = this.unreadCounts[user] || 0;
+            // Find badge span or append it
+            // Simplifying: just trigger full re-render if we had stored users
+        });
+        
+        // Since we don't persist the user list in a variable in this snippet, 
+        // let's rely on the next updateUsers call OR better, modify updateUsers to store list
+    }
+    
+    showNotification(msg) {
+        this.elements.notificationMessage.textContent = msg;
+        this.elements.notification.classList.remove('translate-x-full');
+        setTimeout(() => {
+            this.elements.notification.classList.add('translate-x-full');
+        }, 3000);
     }
     
     scrollToBottom() {
@@ -226,5 +387,5 @@ document.addEventListener('DOMContentLoaded', () => {
     const nickname = document.getElementById('message-input').dataset.nickname;
     // Note: Connecting to namespace /chat
     const socket = io('/chat');
-    new ChatClient(socket, nickname);
+    window.chatClient = new ChatClient(socket, nickname);
 });

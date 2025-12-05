@@ -6,6 +6,9 @@
           <a href="{{ url_for('admin.index') }}">后台首页</a>
           <a><cite>用户管理</cite></a>
         </span>
+        <div style="float: right;">
+            <a href="{{ url_for('admin.add_user') }}" class="layui-btn layui-btn-sm">添加用户</a>
+        </div>
     </div>
     <div class="layui-card-body">
         <table class="layui-table">
@@ -24,8 +27,8 @@
                     <td>{{ user.username }}</td>
                     <td>{{ user.role.name if user.role else '无角色' }}</td>
                     <td>
-                        <button class="layui-btn layui-btn-xs">编辑</button>
-                        <button class="layui-btn layui-btn-xs layui-btn-danger">删除</button>
+                        <a href="{{ url_for('admin.edit_user', user_id=user.id) }}" class="layui-btn layui-btn-xs">编辑</a>
+                        <a href="{{ url_for('admin.delete_user', user_id=user.id) }}" class="layui-btn layui-btn-xs layui-btn-danger" onclick="return confirm('确定要删除吗？');">删除</a>
                     </td>
                 </tr>
                 {% endfor %}

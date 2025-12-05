@@ -27,6 +27,72 @@ def users():
     users = User.query.all()
     return render_template('admin/users.html', users=users)
 
+@bp.route('/users/add', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def add_user():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        role_id = request.form.get('role_id')
+        
+        if User.query.filter_by(username=username).first():
+            flash('用户名已存在')
+            return redirect(url_for('admin.add_user'))
+            
+        user = User(username=username)
+        user.password = password
+        user.role_id = role_id
+        
+        db.session.add(user)
+        db.session.commit()
+        flash('用户添加成功')
+        return redirect(url_for('admin.users'))
+        
+    roles = Role.query.all()
+    return render_template('admin/user_form.html', roles=roles, title='添加用户')
+
+@bp.route('/users/edit/<int:user_id>', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def edit_user(user_id):
+    user = User.query.get_or_404(user_id)
+    if request.method == 'POST':
+        username = request.form.get('username')
+        password = request.form.get('password')
+        role_id = request.form.get('role_id')
+        
+        existing_user = User.query.filter_by(username=username).first()
+        if existing_user and existing_user.id != user.id:
+            flash('用户名已存在')
+            return redirect(url_for('admin.edit_user', user_id=user.id))
+            
+        user.username = username
+        if password:
+            user.password = password
+        user.role_id = role_id
+        
+        db.session.commit()
+        flash('用户更新成功')
+        return redirect(url_for('admin.users'))
+        
+    roles = Role.query.all()
+    return render_template('admin/user_form.html', user=user, roles=roles, title='编辑用户')
+
+@bp.route('/users/delete/<int:user_id>')
+@login_required
+@admin_required
+def delete_user(user_id):
+    user = User.query.get_or_404(user_id)
+    if user.id == current_user.id:
+        flash('不能删除自己')
+        return redirect(url_for('admin.users'))
+        
+    db.session.delete(user)
+    db.session.commit()
+    flash('用户删除成功')
+    return redirect(url_for('admin.users'))
+
 @bp.route('/settings', methods=['GET', 'POST'])
 @login_required
 @admin_required
